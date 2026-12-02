@@ -1,0 +1,59 @@
+<UserControl x:Class="Udc.App.Views.WaCampaignsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="New Campaign" FontWeight="Bold" Margin="0,0,0,12" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Campaign name *" /><TextBox x:Name="CampaignNameBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Segment *" /><ComboBox x:Name="SegmentBox" DisplayMemberPath="Label" SelectionChanged="SegmentOrStoreBox_SelectionChanged" /></StackPanel>
+                    <StackPanel Grid.Column="4"><Label Content="Template *" /><ComboBox x:Name="TemplateBox" DisplayMemberPath="TemplateKey" /></StackPanel>
+                </Grid>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Store (blank = all)" /><ComboBox x:Name="StoreBox" DisplayMemberPath="StoreName" SelectionChanged="SegmentOrStoreBox_SelectionChanged" /></StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <Label Content="Media (optional: jpg/png/pdf)" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Choose File..." Style="{StaticResource SecondaryButton}" Click="ChooseMediaButton_Click" />
+                            <TextBlock x:Name="MediaFileText" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{StaticResource MutedBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Button Grid.Column="4" Content="Preview Recipients" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom" Click="PreviewButton_Click" />
+                </Grid>
+
+                <TextBlock x:Name="PreviewText" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12" />
+
+                <Button Content="Send Campaign" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="SendButton_Click" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="ErrorBanner" DockPanel.Dock="Top" Background="{StaticResource ErrorBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
+        </Border>
+        <Border x:Name="SuccessBanner" DockPanel.Dock="Top" Background="{StaticResource OkBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="SuccessText" Foreground="{StaticResource OkBrush}" TextWrapping="Wrap" />
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="RECENT CAMPAIGNS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+        <DataGrid x:Name="CampaignsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White"
+                  BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Campaign" Binding="{Binding CampaignName}" Width="2*" />
+                <DataGridTextColumn Header="Segment" Binding="{Binding SegmentKey}" Width="*" />
+                <DataGridTextColumn Header="Template" Binding="{Binding TemplateKey}" Width="*" />
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" />
+                <DataGridTextColumn Header="Recipients" Binding="{Binding RecipientCount}" Width="90" />
+                <DataGridTextColumn Header="Created" Binding="{Binding CreatedAt}" Width="140" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

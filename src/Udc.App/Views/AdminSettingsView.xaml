@@ -1,0 +1,106 @@
+<UserControl x:Class="Udc.App.Views.AdminSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,14,0,0">
+            <Button x:Name="SaveButton" Content="Save Settings" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click" />
+        </StackPanel>
+
+        <Border x:Name="ErrorBanner" DockPanel.Dock="Top" Background="{StaticResource ErrorBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
+        </Border>
+        <Border x:Name="SuccessBanner" DockPanel.Dock="Top" Background="{StaticResource OkBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock Text="Settings saved." Foreground="{StaticResource OkBrush}" />
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="BUSINESS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Business name" /><TextBox x:Name="BusinessNameBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="GSTIN" /><TextBox x:Name="GstinBox" /></StackPanel>
+                </Grid>
+                <StackPanel Margin="0,0,0,10"><Label Content="Address" /><TextBox x:Name="AddressBox" /></StackPanel>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Phone" /><TextBox x:Name="PhoneBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="WhatsApp" /><TextBox x:Name="WhatsappBox" /></StackPanel>
+                    <StackPanel Grid.Column="4"><Label Content="Email" /><TextBox x:Name="EmailBox" /></StackPanel>
+                </Grid>
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Opening time" /><TextBox x:Name="OpeningTimeBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Closing time" /><TextBox x:Name="ClosingTimeBox" /></StackPanel>
+                </Grid>
+
+                <TextBlock Text="LOGO" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <Border Width="120" Height="60" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,14,0">
+                        <Image x:Name="LogoImage" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <Button Content="Upload Logo..." Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Click="UploadLogoButton_Click" />
+                        <Button Content="Delete Logo" Style="{StaticResource SecondaryButton}" Click="DeleteLogoButton_Click" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="ORDER / INVOICE NUMBERING" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Invoice prefix" /><TextBox x:Name="InvoicePrefixBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Order prefix" /><TextBox x:Name="OrderPrefixBox" /></StackPanel>
+                    <StackPanel Grid.Column="4"><Label Content="Barcode prefix" /><TextBox x:Name="BarcodePrefixBox" /></StackPanel>
+                </Grid>
+                <CheckBox x:Name="ShortOrderCodeEnabledBox" Content="Enable short order codes" Margin="0,0,0,10" />
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Short code prefix (1 letter)" /><TextBox x:Name="ShortOrderCodePrefixBox" MaxLength="1" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Short code digits" /><TextBox x:Name="ShortOrderCodeDigitsBox" /></StackPanel>
+                </Grid>
+
+                <TextBlock Text="PAYMENTS &amp; CHARGES" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Currency symbol" /><TextBox x:Name="CurrencySymbolBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Default delivery charge" /><TextBox x:Name="DeliveryChargeDefaultBox" /></StackPanel>
+                    <StackPanel Grid.Column="4"><Label Content="Default due days" /><TextBox x:Name="DefaultDueDaysBox" /></StackPanel>
+                </Grid>
+                <StackPanel Margin="0,0,0,10"><Label Content="Max counter discount %" /><TextBox x:Name="MaxCounterDiscountPercentBox" Width="140" HorizontalAlignment="Left" /></StackPanel>
+                <CheckBox x:Name="AllowOverpaymentBox" Content="Allow overpayment at the counter" Margin="0,0,0,16" />
+
+                <TextBlock Text="PASSWORD RESET (WHATSAPP)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Template key" /><TextBox x:Name="PasswordResetWaTemplateBox" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Language" /><TextBox x:Name="PasswordResetWaLanguageBox" /></StackPanel>
+                </Grid>
+
+                <TextBlock Text="PER-STORE ORDER CODE PREFIX" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
+                <DataGrid x:Name="StoresGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White"
+                          BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Height="140" Margin="0,0,0,16">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="2*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="Code Prefix (1 letter)" Binding="{Binding CodePrefix}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

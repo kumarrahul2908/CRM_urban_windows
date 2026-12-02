@@ -41,7 +41,25 @@ public sealed class ApiClient : IDisposable
         using var req = new HttpRequestMessage(method, path);
         ApplyAuth(req);
         if (body is not null) req.Content = JsonContent.Create(body, options: JsonOptions);
+        return await SendAndParseAsync<T>(req, ct);
+    }
 
+    /// <summary>POSTs a <c>multipart/form-data</c> body - the only shape the mobile API's upload
+    /// routes (logo, campaign media) accept. <paramref name="file"/> is omitted (no "media"/"image"
+    /// part at all) when null, same as submitting the form with no file chosen.</summary>
+    private async Task<T> SendMultipartAsync<T>(string path, IReadOnlyList<(string Key, string Value)> fields, (string FieldName, string FileName, byte[] Bytes)? file, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, path);
+        ApplyAuth(req);
+        var content = new MultipartFormDataContent();
+        foreach (var (key, value) in fields) content.Add(new StringContent(value), key);
+        if (file is { } f) content.Add(new ByteArrayContent(f.Bytes), f.FieldName, f.FileName);
+        req.Content = content;
+        return await SendAndParseAsync<T>(req, ct);
+    }
+
+    private async Task<T> SendAndParseAsync<T>(HttpRequestMessage req, CancellationToken ct)
+    {
         HttpResponseMessage resp;
         try
         {
@@ -212,6 +230,115 @@ public sealed class ApiClient : IDisposable
 
     public Task<DormantCustomersResult> GetDormantCustomersAsync(int minDays = 30, CancellationToken ct = default) =>
         SendAsync<DormantCustomersResult>(HttpMethod.Get, "/api/mobile/dormant_customers" + BuildQuery(("min_days", minDays.ToString())), null, ct);
+
+    // ---- admin: users ---------------------------------------------------------------------------
+
+    public Task<AdminUsersListResult> GetAdminUsersAsync(CancellationToken ct = default) =>
+        SendAsync<AdminUsersListResult>(HttpMethod.Get, "/api/mobile/admin_users_list", null, ct);
+
+    public Task<SaveUserResult> CreateUserAsync(SaveUserRequest request, CancellationToken ct = default) =>
+        SendAsync<SaveUserResult>(HttpMethod.Post, "/api/mobile/admin_user_create", request, ct);
+
+    public Task<SaveUserResult> UpdateUserAsync(SaveUserRequest request, CancellationToken ct = default) =>
+        SendAsync<SaveUserResult>(HttpMethod.Post, "/api/mobile/admin_user_update", request, ct);
+
+    public Task<ToggleUserActiveResult> ToggleUserActiveAsync(int userId, CancellationToken ct = default) =>
+        SendAsync<ToggleUserActiveResult>(HttpMethod.Post, "/api/mobile/admin_user_toggle_active", new ToggleUserActiveRequest { UserId = userId }, ct);
+
+    // ---- admin: business settings ----------------------------------------------------------------
+
+    public Task<AdminSettingsGetResult> GetAdminSettingsAsync(CancellationToken ct = default) =>
+        SendAsync<AdminSettingsGetResult>(HttpMethod.Get, "/api/mobile/admin_settings_get", null, ct);
+
+    public Task<SavedResult> SaveAdminSettingsAsync(SaveSettingsRequest request, CancellationToken ct = default) =>
+        SendAsync<SavedResult>(HttpMethod.Post, "/api/mobile/admin_settings_save", request, ct);
+
+    public Task<LogoUploadResult> UploadLogoAsync(string fileName, byte[] bytes, CancellationToken ct = default) =>
+        SendMultipartAsync<LogoUploadResult>("/api/mobile/admin_logo_upload", Array.Empty<(string, string)>(), ("image", fileName, bytes), ct);
+
+    public Task<DeletedResult> DeleteLogoAsync(CancellationToken ct = default) =>
+        SendAsync<DeletedResult>(HttpMethod.Post, "/api/mobile/admin_logo_delete", new { }, ct);
+
+    // ---- admin: print settings ------------------------------------------------------------------
+
+    public Task<PrintSettingsGetResult> GetPrintSettingsAsync(int? storeId = null, CancellationToken ct = default) =>
+        SendAsync<PrintSettingsGetResult>(HttpMethod.Get, "/api/mobile/admin_print_settings_get" + BuildQuery(("store_id", storeId?.ToString())), null, ct);
+
+    public Task<SavedResult> SavePrintSettingsAsync(SavePrintSettingsRequest request, CancellationToken ct = default) =>
+        SendAsync<SavedResult>(HttpMethod.Post, "/api/mobile/admin_print_settings_save", request, ct);
+
+    // ---- WhatsApp admin: accounts ----------------------------------------------------------------
+
+    public Task<WaAccountsListResult> GetWaAccountsAsync(CancellationToken ct = default) =>
+        SendAsync<WaAccountsListResult>(HttpMethod.Get, "/api/mobile/wa_accounts_list", null, ct);
+
+    public Task<SaveWaAccountResult> SaveWaAccountAsync(SaveWaAccountRequest request, CancellationToken ct = default) =>
+        SendAsync<SaveWaAccountResult>(HttpMethod.Post, "/api/mobile/wa_account_save", request, ct);
+
+    public Task<DeletedResult> DeleteWaAccountAsync(int id, CancellationToken ct = default) =>
+        SendAsync<DeletedResult>(HttpMethod.Post, "/api/mobile/wa_account_delete", new IdRequest { Id = id }, ct);
+
+    // ---- WhatsApp admin: templates ---------------------------------------------------------------
+
+    public Task<WaTemplatesListResult> GetWaTemplatesAsync(CancellationToken ct = default) =>
+        SendAsync<WaTemplatesListResult>(HttpMethod.Get, "/api/mobile/wa_templates_list", null, ct);
+
+    public Task<SaveWaTemplateResult> SaveWaTemplateAsync(SaveWaTemplateRequest request, CancellationToken ct = default) =>
+        SendAsync<SaveWaTemplateResult>(HttpMethod.Post, "/api/mobile/wa_template_save", request, ct);
+
+    public Task<DeletedResult> DeleteWaTemplateAsync(int id, CancellationToken ct = default) =>
+        SendAsync<DeletedResult>(HttpMethod.Post, "/api/mobile/wa_template_delete", new IdRequest { Id = id }, ct);
+
+    // ---- WhatsApp admin: analytics ---------------------------------------------------------------
+
+    public Task<WaAnalyticsResult> GetWaAnalyticsAsync(string dateFrom = "", string dateTo = "", CancellationToken ct = default) =>
+        SendAsync<WaAnalyticsResult>(HttpMethod.Get, "/api/mobile/wa_analytics" + BuildQuery(("date_from", dateFrom), ("date_to", dateTo)), null, ct);
+
+    // ---- WhatsApp admin: marketing automation rules ----------------------------------------------
+
+    public Task<WaMarketingRulesListResult> GetWaMarketingRulesAsync(CancellationToken ct = default) =>
+        SendAsync<WaMarketingRulesListResult>(HttpMethod.Get, "/api/mobile/wa_marketing_rules_list", null, ct);
+
+    public Task<SaveMarketingRuleResult> SaveMarketingRuleAsync(SaveMarketingRuleRequest request, CancellationToken ct = default) =>
+        SendAsync<SaveMarketingRuleResult>(HttpMethod.Post, "/api/mobile/wa_marketing_rule_save", request, ct);
+
+    public Task ToggleMarketingRuleAsync(int id, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "/api/mobile/wa_marketing_rule_toggle", new IdRequest { Id = id }, ct);
+
+    // ---- WhatsApp admin: rate list --------------------------------------------------------------
+
+    public Task<PriceListsResult> GetRateListPriceListsAsync(CancellationToken ct = default) =>
+        SendAsync<PriceListsResult>(HttpMethod.Get, "/api/mobile/wa_rate_list_price_lists", null, ct);
+
+    public Task<SendRateListResult> SendRateListAsync(SendRateListRequest request, CancellationToken ct = default) =>
+        SendAsync<SendRateListResult>(HttpMethod.Post, "/api/mobile/wa_rate_list_send", request, ct);
+
+    // ---- WhatsApp admin: inbox (template reference) ----------------------------------------------
+
+    public Task<WaInboxTemplatesResult> GetWaInboxTemplatesAsync(CancellationToken ct = default) =>
+        SendAsync<WaInboxTemplatesResult>(HttpMethod.Get, "/api/mobile/wa_inbox_templates", null, ct);
+
+    // ---- WhatsApp admin: campaigns ---------------------------------------------------------------
+
+    public Task<WaCampaignsListResult> GetWaCampaignsAsync(CancellationToken ct = default) =>
+        SendAsync<WaCampaignsListResult>(HttpMethod.Get, "/api/mobile/wa_campaigns_list", null, ct);
+
+    public Task<WaCampaignPreviewResult> PreviewWaCampaignAsync(string segment, int? storeId = null, CancellationToken ct = default) =>
+        SendAsync<WaCampaignPreviewResult>(HttpMethod.Get, "/api/mobile/wa_campaign_preview" + BuildQuery(("segment", segment), ("store_id", storeId?.ToString())), null, ct);
+
+    /// <summary><paramref name="media"/> is omitted entirely when null, same as sending the
+    /// campaign with no attachment chosen.</summary>
+    public Task<WaCampaignSendResult> SendWaCampaignAsync(string campaignName, string segment, int templateId, int? storeId, (string FileName, byte[] Bytes)? media, CancellationToken ct = default)
+    {
+        var fields = new List<(string, string)>
+        {
+            ("campaign_name", campaignName),
+            ("segment", segment),
+            ("template_id", templateId.ToString()),
+        };
+        if (storeId is int sid) fields.Add(("store_id", sid.ToString()));
+        return SendMultipartAsync<WaCampaignSendResult>("/api/mobile/wa_campaign_send", fields, media is { } m ? ("media", m.FileName, m.Bytes) : null, ct);
+    }
 
     public void Dispose() => _http.Dispose();
 }

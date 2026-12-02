@@ -30,7 +30,8 @@ and then dropped in favor of this true native UI.
 | 9 Workshop management | `WorkshopView` is now a tab strip (Queue / Schedule / Report / Billing) - the old single-page content moved unchanged into a new **Queue** tab (`WorkshopQueueView`); `MainWindow`'s own call site didn't need to change. **Schedule** (`WorkshopScheduleView`): today/tomorrow's due orders by store plus everything overdue, from `workshop_schedule`. **Report** (`WorkshopReportView`): pieces sent out per store over a period (week/15/30 days/custom), with a per-store garment breakdown and customer list, from `workshop_report`. **Billing** (`WorkshopBillingView` + `WorkshopBillingDetailWindow`): the bills list, a Generate Bill form (store - including a combined "all stores" bill - workshop, period, GST mode, basis) for accounts that can manage bills, and a bill detail view with items/payments and a Mark Paid action, from `workshop_billing_list`/`_detail`/`_generate`/`_mark_paid`. Same `workshop.manage`/`workshop.billing` permission gating as the backend - a Workshop Staff login not linked to a workshop sees an empty, disabled Billing tab, same as `wsBillingScope()` intends. | **done - confirmed green on CI** (run [#23](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/41310695621), first try) |
 | 10 Order creation completeness | **Payment at order-creation time**: both `NewOrderWindow` and `NewLaundryOrderWindow` gained a Payment (optional) card - the same Add Line multi-method pattern `RecordPaymentWindow` uses, plus a wallet amount checked client-side against the customer's available balance before submit - sent via `pos_orders_create`/`laundry_orders_create`'s existing `payments`/`wallet_amount` fields. **Rate overrides**: a "Manual rate override" checkbox + rate field per cart line in `NewOrderWindow`, sent as `manual_override`/`rate_override` together or not at all (see Known gaps for a related backend permission-check gap this app is careful not to exercise). **Per-item brand/color/remarks**: Brand and Color pickers (new `pos_brands`/`pos_colors` lookups) plus a remarks field, shown in the cart grid. Laundry batches don't expose any of these three (per-garment brand/color/rate-override isn't a backend concept for weight-based batches) - only payment collection applies to `NewLaundryOrderWindow`. | **done - confirmed green on CI** (run [#25](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/41311806437), first try) |
 | 11 Workshop polish + tag printing | **State-aware workshop actions**: `WorkshopItemActionsWindow` now greys out (rather than always enabling) each of the 11 lifecycle buttons based on the item's actual `workshop_status`/`item_status`/`current_status`, mirroring `workshopService.ts`'s own from-state checks as closely as the data this app has access to allows (see Known gaps for where that falls short for Laundry items, and for one deliberate judgment call on Accept's gate). After any successful action the whole button set disables itself rather than risk showing a now-stale state - reopen from the refreshed queue to continue. **Tag printing**: a new `Code39Encoder` (in `Udc.Client`, unit-tested against a known-good external reference table) plus a Print Tag button on `BarcodeLookupView` that renders the looked-up barcode as a Code 39 graphic and sends it to a Windows printer via `PrintDialog.PrintVisual` - reprints a tag for a garment already in the system, not a way to generate a brand-new barcode value. | **done - confirmed green on CI** (run [#27](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/41318645624), first try) |
-| 12 Backend-unblocked follow-ups | 4 backend gaps closed in `urban-dry-clean-crm-node` (PR [#3](https://github.com/kumarrahul2908/urban-dry-clean-crm-node/pull/3)) unblocked 2 real client features, done here: **`NewLaundryOrderWindow`** no longer blocks floating-store accounts - it shows the same store picker `NewOrderWindow` already had (now that `laundry_orders_create` accepts `store_id`) instead of refusing the whole form. **`WorkshopItemActionsWindow`** now gates Start/Complete Processing for Laundry items the same way it already did for piece items (now that `workshop_queue` exposes `workshop_status` for them too), instead of leaving those two buttons always enabled. The other 2 backend fixes (server-side Laundry rate resolution, the `rate_override` permission-check gap) needed no client change - this app was already careful not to exercise either gap - see Known gaps' "Resolved in Phase 12". | pending CI confirmation |
+| 12 Backend-unblocked follow-ups | 4 backend gaps closed in `urban-dry-clean-crm-node` (PR [#3](https://github.com/kumarrahul2908/urban-dry-clean-crm-node/pull/3)) unblocked 2 real client features, done here: **`NewLaundryOrderWindow`** no longer blocks floating-store accounts - it shows the same store picker `NewOrderWindow` already had (now that `laundry_orders_create` accepts `store_id`) instead of refusing the whole form. **`WorkshopItemActionsWindow`** now gates Start/Complete Processing for Laundry items the same way it already did for piece items (now that `workshop_queue` exposes `workshop_status` for them too), instead of leaving those two buttons always enabled. The other 2 backend fixes (server-side Laundry rate resolution, the `rate_override` permission-check gap) needed no client change - this app was already careful not to exercise either gap - see Known gaps' "Resolved in Phase 12". | **done - confirmed green on CI** |
+| 13 Estimate fix + Admin + WhatsApp admin | **Estimate total now includes tax and urgent charge**: `OrderEstimate.Compute()` (new, in `Udc.Client`) mirrors `OrderService.computeTotals()` exactly (per-line proportional tax split on the post-discount, post-urgent-charge taxable base), so `NewOrderWindow`/`NewLaundryOrderWindow`'s running total is no longer just subtotal+discount - still labelled an estimate since a server-side discount cap isn't replicated client-side. **Admin and WhatsApp admin, previously listed as "not achievable from this app at all"** (see Known gaps), turned out to only need new backend endpoints - `urban-dry-clean-crm-node` gained `/api/mobile/admin_*` and `/api/mobile/wa_*` routes mirroring the existing web pages exactly (same validation, same permission gating), and this phase is the client side of that: a new **Admin** nav item (Users - create/edit/toggle-active; Settings - business fields, logo upload, per-store order-code prefix; Print Settings - tag/invoice/delivery paper config per store) and a new **WhatsApp** nav item (Accounts, Templates, Analytics, Marketing automation rules, Rate List send, Campaigns - including an optional image/PDF attachment, Inbox template reference). Roles/permissions themselves are still not a CRUD feature anywhere in this app (by design - see Known gaps), so the Users form's Role field is a fixed lookup, not an editable list. | pending CI confirmation (and pending push - see note below) |
 
 ## Architecture
 
@@ -252,24 +253,21 @@ dotnet test src/Udc.Client.Tests/Udc.Client.Tests.csproj
 
 ## Known gaps
 
-- **The New Order / New Laundry Order total shown while building is an estimate** (subtotal, the
-  typed discount, and delivery charge only) - tax and the urgent-level surcharge are computed
-  server-side and only appear in the real total once the order is actually created.
 - **Tag printing renders a Code 39 barcode this app cannot verify a scanner can actually read.**
   `BarcodeLookupView`'s Print Tag button draws the barcode graphic from a hand-ported encoding
   table (copied from the independently-maintained python-barcode library, not reconstructed from
   memory) - correct per that external reference, but there's no printer or scanner anywhere in
   this project's toolchain (sandbox or CI) to physically confirm a printed tag scans. Worth a real
   test print + scan before relying on it in a shop.
-- **Admin (users, roles, settings, print settings) is not achievable from this app at all, not
-  just deferred.** Checked every file under `src/routes/mobile/` in the backend repo: there are
-  no `/api/mobile/*` endpoints for user management, role management, or business settings -
-  those are web-only features (the PHP-era web UI, then its Node port), never exposed to the
-  mobile API this app and the Android app both consume. Building an Admin screen here would mean
-  adding new backend endpoints first, which is a change to `urban-dry-clean-crm-node` and out of
-  scope for this client-only repo unless specifically asked for.
-- **WhatsApp admin (templates, analytics, marketing) has the same gap** - no mobile API surface
-  for it either, same reasoning as Admin above.
+- **Roles/permissions themselves are still not a CRUD feature anywhere in this app.** The web app
+  never exposed role/permission management either (checked: no role-CRUD page exists anywhere in
+  `urban-dry-clean-crm-node`'s web UI) - roles and their permission sets are fixed, managed out of
+  band (directly in the database or by a developer), so Admin > Users' Role field is a lookup of
+  existing roles, not something you can add to from here.
+- **The Inbox tab is a template reference, not a live chat.** `wa_inbox_templates` returns the
+  active WhatsApp templates a reply composer would offer, but there is no mobile API for inbound
+  message history/conversation threads - that part of the web's Inbox page genuinely isn't
+  exposed to the mobile API surface this app and the Android app consume.
 - **The Audit Log tab will 403 for most signed-in accounts, and that's correct, not a bug.**
   `audit_logs` requires `audit.view` plus a Super Admin/Admin role check (see auditViewer.ts) -
   ordinary counter-staff logins were never meant to see it, same gating as Workshop's
@@ -308,3 +306,15 @@ updated the client to actually use two of them:
 - **The `rate_override` permission-check gap in `priceLine()` is fixed** - it's no longer honored
   without `manual_override: true`. `NewOrderWindow` was already careful to never exercise the old
   gap, so no client change was needed here either.
+
+### Resolved in Phase 13
+
+- **The New Order / New Laundry Order estimate now includes tax and the urgent-level surcharge**,
+  not just subtotal and discount - see the Phase 13 row above. A server-side discount cap (a
+  counter user's permission-limited max discount) still isn't replicated client-side, so the
+  estimate can still differ from the real total in that one specific case.
+- **Admin and WhatsApp admin are no longer "not achievable from this app."** Both needed new
+  backend mobile API routes first (`/api/mobile/admin_*`, `/api/mobile/wa_*` in
+  `urban-dry-clean-crm-node`, mirroring the existing web pages' validation and permission gating
+  exactly), which this phase added alongside the client screens - see the Phase 13 row above for
+  what's actually on screen now.

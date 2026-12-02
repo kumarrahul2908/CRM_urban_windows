@@ -1,0 +1,41 @@
+<UserControl x:Class="Udc.App.Views.WaRateListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Send Rate List" FontWeight="Bold" Margin="0,0,0,12" />
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Label Content="Search customer by name or mobile" />
+                        <TextBox x:Name="CustomerSearchBox" KeyDown="CustomerSearchBox_KeyDown" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Search" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom" Click="SearchButton_Click" />
+                </Grid>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"><Label Content="Customer" /><ComboBox x:Name="CustomerBox" DisplayMemberPath="FullName" /></StackPanel>
+                    <StackPanel Grid.Column="2"><Label Content="Price list" /><ComboBox x:Name="PriceListBox" DisplayMemberPath="PriceListName" /></StackPanel>
+                </Grid>
+
+                <Button Content="Send Rate List" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="SendButton_Click" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="ErrorBanner" DockPanel.Dock="Top" Background="{StaticResource ErrorBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
+        </Border>
+        <Border x:Name="SuccessBanner" DockPanel.Dock="Top" Background="{StaticResource OkBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock Text="Rate list sent." Foreground="{StaticResource OkBrush}" />
+        </Border>
+
+        <TextBlock Text="" />
+    </DockPanel>
+</UserControl>

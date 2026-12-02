@@ -1,0 +1,92 @@
+<UserControl x:Class="Udc.App.Views.AdminPrintSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="220" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Store:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}" />
+            <ComboBox Grid.Column="1" x:Name="StoreBox" DisplayMemberPath="StoreName" SelectionChanged="StoreBox_SelectionChanged" />
+        </Grid>
+
+        <Border x:Name="ErrorBanner" DockPanel.Dock="Top" Background="{StaticResource ErrorBgBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,16,0">
+                <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Garment Tag" FontWeight="Bold" Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><Label Content="Width (mm)" /><TextBox x:Name="TagWidthBox" /></StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Height (mm)" /><TextBox x:Name="TagHeightBox" /></StackPanel>
+                            <StackPanel Grid.Column="4"><Label Content="Printer name" /><TextBox x:Name="TagPrinterNameBox" /></StackPanel>
+                        </Grid>
+                        <Button Content="Save Tag Settings" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="SaveTagButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Invoice / Receipt" FontWeight="Bold" Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <Label Content="Printer type" />
+                                <ComboBox x:Name="InvoicePrinterTypeBox" SelectedIndex="0">
+                                    <ComboBoxItem Content="laser" /><ComboBoxItem Content="thermal" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Paper size (e.g. a4, 80mm)" /><TextBox x:Name="InvoicePaperSizeBox" /></StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><Label Content="Width (mm)" /><TextBox x:Name="InvoiceWidthBox" /></StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Height (mm, laser only)" /><TextBox x:Name="InvoiceHeightBox" /></StackPanel>
+                            <StackPanel Grid.Column="4"><Label Content="Printer name" /><TextBox x:Name="InvoicePrinterNameBox" /></StackPanel>
+                        </Grid>
+                        <Button Content="Save Invoice Settings" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="SaveInvoiceButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Delivery Slip" FontWeight="Bold" Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <Label Content="Printer type" />
+                                <ComboBox x:Name="DeliveryPrinterTypeBox" SelectedIndex="0">
+                                    <ComboBoxItem Content="thermal" /><ComboBoxItem Content="laser" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Paper size (e.g. 80mm, a4)" /><TextBox x:Name="DeliveryPaperSizeBox" /></StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><Label Content="Width (mm)" /><TextBox x:Name="DeliveryWidthBox" /></StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Height (mm, laser only)" /><TextBox x:Name="DeliveryHeightBox" /></StackPanel>
+                            <StackPanel Grid.Column="4"><Label Content="Printer name" /><TextBox x:Name="DeliveryPrinterNameBox" /></StackPanel>
+                        </Grid>
+                        <Button Content="Save Delivery Settings" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="SaveDeliveryButton_Click" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

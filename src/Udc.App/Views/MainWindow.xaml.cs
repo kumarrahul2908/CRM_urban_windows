@@ -78,6 +78,8 @@ public partial class MainWindow : Window
     private void NavWorkshop_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ShowWorkshop();
     private void NavBarcode_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ShowBarcode();
     private void NavReports_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ShowReports();
+    private void NavWhatsApp_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ShowWhatsApp();
+    private void NavAdmin_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ShowAdmin();
 
     private void ShowDashboard()
     {
@@ -115,12 +117,25 @@ public partial class MainWindow : Window
         ContentArea.Content = new ReportsView(_api);
     }
 
+    private void ShowWhatsApp()
+    {
+        SelectNav(NavWhatsApp);
+        ContentArea.Content = new WhatsAppAdminView(_api);
+    }
+
+    private void ShowAdmin()
+    {
+        SelectNav(NavAdmin);
+        ContentArea.Content = new AdminView(_api);
+    }
+
     private void SelectNav(Border active)
     {
         foreach (var (border, text) in new[]
                  {
                      (NavDashboard, NavDashboardText), (NavCustomers, NavCustomersText), (NavOrders, NavOrdersText),
                      (NavWorkshop, NavWorkshopText), (NavBarcode, NavBarcodeText), (NavReports, NavReportsText),
+                     (NavWhatsApp, NavWhatsAppText), (NavAdmin, NavAdminText),
                  })
         {
             var isActive = border == active;
