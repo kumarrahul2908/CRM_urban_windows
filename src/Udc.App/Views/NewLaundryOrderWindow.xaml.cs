@@ -24,6 +24,7 @@ public partial class NewLaundryOrderWindow : Window
         public string ServiceName { get; init; } = "";
         public decimal Weight { get; init; }
         public decimal Rate { get; init; }
+        public decimal TaxPercent { get; init; }
         public List<BatchGarmentLine> Garments { get; init; } = new();
         public int GarmentCount => Garments.Sum(g => g.Quantity);
         public decimal Amount => Rate * Weight;
@@ -232,6 +233,7 @@ public partial class NewLaundryOrderWindow : Window
             ServiceName = rate.ServiceName,
             Weight = weight,
             Rate = rate.WeightRate.Value,
+            TaxPercent = rate.TaxPercent,
             Garments = _draftGarments.ToList(),
         });
         _draftGarments.Clear();
@@ -258,21 +260,28 @@ public partial class NewLaundryOrderWindow : Window
 
     private void DiscountValueBox_TextChanged(object sender, TextChangedEventArgs e) => RecomputeEstimate();
 
+    private void UrgentLevelBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => RecomputeEstimate();
+
     private static string Money(decimal amount) => "₹" + amount.ToString("N2", CultureInfo.InvariantCulture);
 
     private void RecomputeEstimate()
     {
-        var subtotal = _batches.Sum(b => b.Amount);
+        var lines = _batches.Select(b => new OrderEstimate.Line { Subtotal = b.Amount, TaxPercent = b.TaxPercent }).ToList();
         var discountType = (DiscountTypeBox.SelectedItem as ComboBoxItem)?.Content as string ?? "Percent";
         decimal.TryParse(DiscountValueBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var discountValue);
-        var discountAmount = discountType == "Percent" ? subtotal * discountValue / 100m : discountValue;
-        discountAmount = Math.Max(0, Math.Min(discountAmount, subtotal));
         var deliveryCharge = 0m;
         if (HomeDeliveryBox.IsChecked == true) decimal.TryParse(DeliveryChargeBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out deliveryCharge);
+        var urgentPct = (UrgentLevelBox.SelectedItem as UrgentLevel)?.SurchargePercent ?? 0m;
 
-        var estimate = Math.Max(0, subtotal - discountAmount) + deliveryCharge;
-        EstimateText.Text = $"{_batches.Count} batch(es) - Subtotal {Money(subtotal)} - estimate excludes tax/urgent charge";
-        EstimateTotalText.Text = $"≈ {Money(estimate)}";
+        var result = OrderEstimate.Compute(lines, discountType, discountValue, urgentPct, deliveryCharge);
+        var parts = new List<string> { $"{_batches.Count} batch(es)", $"Subtotal {Money(result.Subtotal)}" };
+        if (result.DiscountAmount > 0) parts.Add($"Discount -{Money(result.DiscountAmount)}");
+        if (result.UrgentCharge > 0) parts.Add($"Urgent +{Money(result.UrgentCharge)}");
+        if (result.TaxAmount > 0) parts.Add($"Tax +{Money(result.TaxAmount)}");
+        if (deliveryCharge > 0) parts.Add($"Delivery +{Money(deliveryCharge)}");
+        parts.Add("estimate - the server confirms the real total");
+        EstimateText.Text = string.Join(" - ", parts);
+        EstimateTotalText.Text = $"≈ {Money(result.GrandTotal)}";
     }
 
     // ---- payment (optional) ----------------------------------------------------------------------

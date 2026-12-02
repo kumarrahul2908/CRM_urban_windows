@@ -188,7 +188,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <Label Content="Urgent level" />
-                                <ComboBox x:Name="UrgentLevelBox" DisplayMemberPath="LevelName" />
+                                <ComboBox x:Name="UrgentLevelBox" DisplayMemberPath="LevelName" SelectionChanged="UrgentLevelBox_SelectionChanged" />
                             </StackPanel>
                         </Grid>
 
