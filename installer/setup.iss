@@ -8,7 +8,10 @@
 ; (Inno Setup - https://jrsoftware.org/isinfo.php - installed, ISCC.exe on PATH or full path).
 
 #define MyAppName "Urban Dry Clean CRM"
-#define MyAppVersion "0.1.0"
+; CI passes the real version (ISCC /DMyAppVersion=0.1.<run>) so the installer, the app and the release tag agree.
+#ifndef MyAppVersion
+  #define MyAppVersion "0.1.0"
+#endif
 #define MyAppPublisher "Urban Dry Clean"
 #define MyAppExeName "Udc.App.exe"
 #define MyPublishDir "..\publish\win-x64"

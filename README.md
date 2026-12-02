@@ -32,6 +32,7 @@ and then dropped in favor of this true native UI.
 | 11 Workshop polish + tag printing | **State-aware workshop actions**: `WorkshopItemActionsWindow` now greys out (rather than always enabling) each of the 11 lifecycle buttons based on the item's actual `workshop_status`/`item_status`/`current_status`, mirroring `workshopService.ts`'s own from-state checks as closely as the data this app has access to allows (see Known gaps for where that falls short for Laundry items, and for one deliberate judgment call on Accept's gate). After any successful action the whole button set disables itself rather than risk showing a now-stale state - reopen from the refreshed queue to continue. **Tag printing**: a new `Code39Encoder` (in `Udc.Client`, unit-tested against a known-good external reference table) plus a Print Tag button on `BarcodeLookupView` that renders the looked-up barcode as a Code 39 graphic and sends it to a Windows printer via `PrintDialog.PrintVisual` - reprints a tag for a garment already in the system, not a way to generate a brand-new barcode value. | **done - confirmed green on CI** (run [#27](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/41318645624), first try) |
 | 12 Backend-unblocked follow-ups | 4 backend gaps closed in `urban-dry-clean-crm-node` (PR [#3](https://github.com/kumarrahul2908/urban-dry-clean-crm-node/pull/3)) unblocked 2 real client features, done here: **`NewLaundryOrderWindow`** no longer blocks floating-store accounts - it shows the same store picker `NewOrderWindow` already had (now that `laundry_orders_create` accepts `store_id`) instead of refusing the whole form. **`WorkshopItemActionsWindow`** now gates Start/Complete Processing for Laundry items the same way it already did for piece items (now that `workshop_queue` exposes `workshop_status` for them too), instead of leaving those two buttons always enabled. The other 2 backend fixes (server-side Laundry rate resolution, the `rate_override` permission-check gap) needed no client change - this app was already careful not to exercise either gap - see Known gaps' "Resolved in Phase 12". | **done - build and tests green on CI** (runs [#29](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/42371802347) and [#30](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/42374397841) passed every step up to the backend staging, but were marked failed at the artifact upload by GitHub's storage quota - see the Phase 12 note below) |
 | 13 Estimate fix + Admin + WhatsApp admin | **Estimate total now includes tax and urgent charge**: `OrderEstimate.Compute()` (new, in `Udc.Client`) mirrors `OrderService.computeTotals()` exactly (per-line proportional tax split on the post-discount, post-urgent-charge taxable base), so `NewOrderWindow`/`NewLaundryOrderWindow`'s running total is no longer just subtotal+discount - still labelled an estimate since a server-side discount cap isn't replicated client-side. **Admin and WhatsApp admin, previously listed as "not achievable from this app at all"** (see Known gaps), turned out to only need new backend endpoints - `urban-dry-clean-crm-node` gained `/api/mobile/admin_*` and `/api/mobile/wa_*` routes mirroring the existing web pages exactly (same validation, same permission gating), and this phase is the client side of that: a new **Admin** nav item (Users - create/edit/toggle-active; Settings - business fields, logo upload, per-store order-code prefix; Print Settings - tag/invoice/delivery paper config per store) and a new **WhatsApp** nav item (Accounts, Templates, Analytics, Marketing automation rules, Rate List send, Campaigns - including an optional image/PDF attachment, Inbox template reference). Roles/permissions themselves are still not a CRUD feature anywhere in this app (by design - see Known gaps), so the Users form's Role field is a fixed lookup, not an editable list. | **done - confirmed green on CI** (run [#31](https://github.com/kumarrahul2908/CRM_urban_windows/actions/runs/46804910084)); the new backend routes still need merging to the backend's `main` before a built installer can use these screens - see the Phase 13 note below |
+| 14 Auto-update check | `UpdateChecker` (in `Udc.Client`, unit-tested) asks GitHub for the latest release of the public, releases-only repo `kumarrahul2908/urban-dry-clean-releases` and compares its tag (`v0.1.<run number>`) with the running app's version; links are only ever opened if they are https on GitHub's own hosts. The app checks quietly at startup (a note in the status bar) and from **Help > Check for updates...**, which offers to open the installer download. CI now stamps every build `0.1.<run number>` (app, installer and tag agree) and can publish the installer as a release there - **only on a manual "Run workflow"**, deliberately, so a docs-only or broken commit never reaches the shop PCs on its own. It notifies, it does not install silently, and the installer is still unsigned. Needs the one-time setup below before it does anything. | pending CI confirmation |
 
 ## Architecture
 
@@ -229,6 +230,19 @@ secret) holding a token with read access to that repo - a fine-grained PAT scope
 `urban-dry-clean-crm-node` with "Contents: Read" is enough. Without it, the "Stage the backend"
 step fails with a git auth error.
 
+### One-time setup: auto-update releases feed
+The in-app update check and the CI release step both point at a **separate, public, releases-only repo** so the
+source repos can stay private. Once:
+1. Create a public repo named `urban-dry-clean-releases` under `kumarrahul2908` (tick "Add a README" - a repo with no
+   commit cannot hold a release). Keep it free of source code; it only holds installers.
+2. Create a fine-grained personal access token limited to **that repo only**, permission **Contents: Read and write**,
+   and add it to *this* repo as the secret `RELEASES_REPO_TOKEN` (Settings > Secrets and variables > Actions).
+3. To ship an update: Actions > "Build native Windows app" > **Run workflow**. Pushes to `main` still build and test,
+   but only a manual run publishes a release (tag `v0.1.<run number>`), which the apps then offer as an update.
+
+If you use a different repo name, change it in two places: `UpdateChecker.DefaultRepo` and `RELEASES_REPO` in
+`.github/workflows/build.yml`.
+
 ### CI (recommended - works without a Windows machine)
 `.github/workflows/build.yml` tests `Udc.Client`, then publishes `Udc.App` self-contained for
 `win-x64` and stages the bundled backend (cloning and building
@@ -291,10 +305,14 @@ dotnet test src/Udc.Client.Tests/Udc.Client.Tests.csproj
   which only the business owner can buy - no amount of further coding here produces one. Without
   it, Windows SmartScreen will keep warning on first run ("Windows protected your PC" > "More
   info" > "Run anyway").
-- **No true auto-update, and this needs a decision, not just code.** Auto-update needs somewhere
-  stable to host release feeds/binaries (a GitHub Releases feed on this repo is the obvious
-  choice, but that's a choice for the project owner to confirm, not something to assume).
-  `nightlyBackup.js`'s `mysqldump`-on-PATH requirement (see `DatabaseBackupService` in the
+- **Auto-update is a notification, not a silent self-install, and it needs one-time setup before it does
+  anything.** The app checks for a newer release (quietly at startup, and via Help > Check for updates)
+  and offers to open the installer download; the user then closes the app and runs the installer, which
+  upgrades in place. It cannot replace itself silently, and because the installer is unsigned Windows
+  SmartScreen still warns when it runs. Until the releases repo and the `RELEASES_REPO_TOKEN` secret exist
+  (see "One-time setup: auto-update releases feed" below) the check just reports that no update has been
+  published.
+- **`nightlyBackup.js`'s `mysqldump`-on-PATH requirement** (see `DatabaseBackupService` in the
   backend repo) is no longer hypothetical now that `BackgroundJobRunner` actually runs it nightly
   - if this PC doesn't have the MySQL/MariaDB command-line client installed, check the log
   (`File > Open logs folder`) rather than assuming backups are happening silently.

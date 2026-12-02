@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         Title = $"Urban Dry Clean CRM - {login.User.FullName} ({login.User.RoleName})";
         StatusBarText.Text = $"Signed in as {login.User.Username} - local server http://127.0.0.1:{App.CurrentConfig?.Port ?? 3100}";
         ShowDashboard();
+        _ = RunStartupUpdateCheckAsync();
 
         Closed += (_, _) =>
         {
@@ -142,6 +143,79 @@ public partial class MainWindow : Window
             border.Background = isActive ? new SolidColorBrush(Color.FromRgb(0x12, 0x32, 0x5E)) : Brushes.Transparent;
             text.Foreground = isActive ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x5E, 0x6E, 0x93));
         }
+    }
+
+    private static Version CurrentVersion => System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
+
+    private static async Task<UpdateCheckResult> CheckForUpdatesAsync()
+    {
+        using var checker = new UpdateChecker();
+        return await checker.CheckAsync(CurrentVersion);
+    }
+
+    /// <summary>Quiet check at startup: only ever adds a note to the status bar, and a failure (offline, rate
+    /// limited, no releases yet) is swallowed - it must never get in the way of using the app.</summary>
+    private async Task RunStartupUpdateCheckAsync()
+    {
+        try
+        {
+            var result = await CheckForUpdatesAsync();
+            if (result.Status == UpdateStatus.UpdateAvailable)
+                StatusBarText.Text += $" - Update {result.LatestVersion} available (Help > Check for updates)";
+        }
+        catch (Exception)
+        {
+            // intentionally ignored, see above
+        }
+    }
+
+    private async void CheckUpdatesMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateCheckResult result;
+        try
+        {
+            result = await CheckForUpdatesAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not check for updates: {ex.Message}", "Updates", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        switch (result.Status)
+        {
+            case UpdateStatus.UpdateAvailable:
+                var link = result.InstallerUrl ?? result.ReleaseUrl;
+                if (link is null)
+                {
+                    MessageBox.Show(this, $"Version {result.LatestVersion} is available (you have {CurrentVersion}), but the release has no download link this app trusts. Ask whoever maintains the app for the new installer.",
+                        "Update available", MessageBoxButton.OK, MessageBoxImage.Information);
+                    break;
+                }
+                var answer = MessageBox.Show(this,
+                    $"Version {result.LatestVersion} is available (you have {CurrentVersion}).\n\nDownload the installer now? Close this app and run it to upgrade in place - your settings and data are kept.",
+                    "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (answer == MessageBoxResult.Yes) OpenUrl(link);
+                break;
+            case UpdateStatus.UpToDate:
+                MessageBox.Show(this, $"You're on the latest version ({CurrentVersion}).", "Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                break;
+            case UpdateStatus.NoReleasesYet:
+                MessageBox.Show(this, "No update has been published yet, so there is nothing newer to download.", "Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                break;
+            default:
+                MessageBox.Show(this, $"Could not check for updates: {result.ErrorMessage}", "Updates", MessageBoxButton.OK, MessageBoxImage.Warning);
+                break;
+        }
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception) { /* no browser / handler - nothing more we can do here */ }
     }
 
     private void AboutMenuItem_Click(object sender, RoutedEventArgs e)

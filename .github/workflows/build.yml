@@ -9,6 +9,14 @@ jobs:
     runs-on: windows-latest
     env:
       PUBLISH_DIR: publish/win-x64
+      # Every build is stamped 0.1.<run number>: the app's version, the installer's version and (when
+      # published) the release tag all match, which is what the in-app update check compares.
+      APP_VERSION: 0.1.${{ github.run_number }}
+      # Public, releases-only repo the installer is published to. Kept separate so the source repos can
+      # stay private; the app checks this one for updates (UpdateChecker.DefaultRepo).
+      RELEASES_REPO: kumarrahul2908/urban-dry-clean-releases
+      # Fine-grained token with Contents: write on RELEASES_REPO. Optional - without it nothing is published.
+      RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +28,7 @@ jobs:
         run: dotnet test src/Udc.Client.Tests/Udc.Client.Tests.csproj -c Release
 
       - name: Publish Udc.App (self-contained win-x64)
-        run: dotnet publish src/Udc.App/Udc.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ${{ env.PUBLISH_DIR }}
+        run: dotnet publish src/Udc.App/Udc.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=${{ env.APP_VERSION }} -o ${{ env.PUBLISH_DIR }}
 
       - name: Stage the backend (clone + build kumarrahul2908/urban-dry-clean-crm-node, bundle a portable Node.js runtime) next to Udc.App.exe
         env:
@@ -41,7 +49,7 @@ jobs:
         run: choco install innosetup -y --no-progress
 
       - name: Build the installer (installer/setup.iss -> installer/Output/UrbanDryCleanCRM-Setup.exe)
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss'
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion=${{ env.APP_VERSION }} installer\setup.iss'
         shell: pwsh
 
       - uses: actions/upload-artifact@v4
@@ -50,3 +58,21 @@ jobs:
           path: installer/Output/UrbanDryCleanCRM-Setup.exe
           retention-days: 14
           if-no-files-found: error
+
+      # Publishing is deliberate, not on every push: run this workflow by hand ("Run workflow") when a build
+      # should reach the shop PCs. Otherwise a docs-only commit - or a bad one - would show up as an "update".
+      - name: Publish the installer as a release in the public releases repo (manual runs only)
+        if: ${{ github.event_name == 'workflow_dispatch' && env.RELEASES_REPO_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        shell: pwsh
+        run: >-
+          gh release create "v${{ env.APP_VERSION }}" "installer/Output/UrbanDryCleanCRM-Setup.exe"
+          --repo "${{ env.RELEASES_REPO }}"
+          --title "Urban Dry Clean CRM ${{ env.APP_VERSION }}"
+          --notes "Automated build of commit ${{ github.sha }} of ${{ github.repository }}. Download the installer and run it - it upgrades an existing install in place."
+
+      - name: Note that nothing was published
+        if: ${{ github.event_name == 'workflow_dispatch' && env.RELEASES_REPO_TOKEN == '' }}
+        shell: pwsh
+        run: Write-Output "::warning::RELEASES_REPO_TOKEN is not set, so the installer was built but NOT published to the releases repo. See the README's auto-update setup."
